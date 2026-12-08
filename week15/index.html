@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>나중에 보기 (Web)</title>
+    <style>
+        :root {
+            --primary-color: #007AFF; --danger-color: #FF3B30;
+            --bg-color: #f5f5f5; --card-bg: #ffffff;
+            --text-main: #333333; --text-sub: #666666;
+            --border-color: #dddddd;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color); color: var(--text-main);
+            margin: 0; padding: 0; display: flex; justify-content: center;
+        }
+        #app-container { width: 100%; max-width: 500px; min-height: 100vh; padding: 20px; }
+        h1 { text-align: center; font-size: 24px; margin-bottom: 20px; }
+        .input-section {
+            background-color: var(--card-bg); padding: 15px; border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px;
+        }
+        .form-group { margin-bottom: 12px; }
+        input, textarea {
+            width: 100%; padding: 12px; border: 1px solid var(--border-color);
+            border-radius: 8px; font-size: 16px; outline: none;
+        }
+        input:focus, textarea:focus { border-color: var(--primary-color); }
+        textarea { height: 60px; resize: none; }
+        .btn-save {
+            width: 100%; padding: 12px; background-color: var(--primary-color);
+            color: white; border: none; border-radius: 8px;
+            font-size: 16px; font-weight: bold; cursor: pointer;
+        }
+        .list-container { display: flex; flex-direction: column; gap: 12px; }
+        .card {
+            background-color: var(--card-bg); padding: 15px; border-radius: 12px;
+            display: flex; justify-content: space-between; align-items: flex-start;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        }
+        .card-content { flex: 1; cursor: pointer; }
+        .card-title { font-size: 18px; font-weight: bold; margin-bottom: 4px; }
+        .card-url { font-size: 14px; color: var(--primary-color); word-break: break-all; margin-bottom: 4px; }
+        .card-desc { font-size: 14px; color: var(--text-sub); white-space: pre-wrap; }
+        .btn-delete {
+            background-color: transparent; color: var(--danger-color);
+            border: none; padding: 8px; font-size: 14px; font-weight: bold; cursor: pointer;
+        }
+        .empty-msg { text-align: center; color: var(--text-sub); margin-top: 40px; }
+    </style>
+</head>
+<body>
+<div id="app-container">
+    <h1>나중에 보기</h1>
+    <div class="input-section">
+        <div class="form-group"><input type="text" id="input-title" placeholder="제목"></div>
+        <div class="form-group"><input type="text" id="input-url" placeholder="URL (http://...)"></div>
+        <div class="form-group"><textarea id="input-desc" placeholder="설명"></textarea></div>
+        <button class="btn-save" onclick="handleSave()">저장하기</button>
+    </div>
+    <div id="list-container" class="list-container"></div>
+</div>
+<script>
+    const STORAGE_KEY = 'later_view_data';
+    let items = [];
+    window.onload = () => {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) items = JSON.parse(saved);
+        renderList();
+    };
+    function handleSave() {
+        const tEl = document.getElementById('input-title'), uEl = document.getElementById('input-url'), dEl = document.getElementById('input-desc');
+        let title = tEl.value.trim(), url = uEl.value.trim(), desc = dEl.value.trim();
+        if (!title || !url) { alert('제목과 URL은 필수입니다.'); return; }
+        if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+        items.unshift({ id: Date.now().toString(), title, url, description: desc });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        renderList();
+        tEl.value = ''; uEl.value = ''; dEl.value = '';
+    }
+    function deleteItem(id) {
+        if (confirm('삭제하시겠습니까?')) {
+            items = items.filter(i => i.id !== id);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+            renderList();
+        }
+    }
+    function renderList() {
+        const cont = document.getElementById('list-container');
+        cont.innerHTML = '';
+        if (items.length === 0) {
+            const msg = document.createElement('div');
+            msg.className = 'empty-msg'; msg.textContent = '항목 없음';
+            cont.appendChild(msg); return;
+        }
+        items.forEach(item => {
+            const card = document.createElement('div'); card.className = 'card';
+            const contDiv = document.createElement('div'); contDiv.className = 'card-content';
+            contDiv.onclick = () => window.open(item.url, '_blank', 'noopener,noreferrer');
+            const tit = document.createElement('div'); tit.className = 'card-title'; tit.textContent = item.title;
+            const urlDiv = document.createElement('div'); urlDiv.className = 'card-url'; urlDiv.textContent = item.url;
+            contDiv.appendChild(tit); contDiv.appendChild(urlDiv);
+            if (item.description) {
+                const d = document.createElement('div'); d.className = 'card-desc'; d.textContent = item.description;
+                contDiv.appendChild(d);
+            }
+            const del = document.createElement('button'); del.className = 'btn-delete'; del.textContent = '삭제';
+            del.onclick = (e) => { e.stopPropagation(); deleteItem(item.id); };
+            card.appendChild(contDiv); card.appendChild(del); contDiv.appendChild(del); // Fix: Re-structure to match requirements
+            cont.appendChild(card);
+        });
+    }
+</script>
+</body>
+</html>
