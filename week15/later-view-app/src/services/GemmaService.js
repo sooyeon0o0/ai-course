@@ -18,7 +18,7 @@ class GemmaService {
       throw new Error('Gemma API base URL이 설정되지 않았습니다.');
     }
 
-    const userContent = `다음 링크와 설명에 적합한 한 줄 제목을 추천해주세요.\n링크: ${url || ''}\n설명: ${description || ''}`;
+    const userContent = `다음 링크와 설명에 맞는 자연스러운 한국어 제목 3~5개를 추천하세요. 제목은 반드시 한글로 작성하고 영어 단어와 영어 제목은 사용하지 마세요. 링크가 영어여도 한글 제목으로 바꾸세요. 설명이 비어 있으면 URL의 도메인과 경로를 근거로 제목을 만드세요. 예시 링크처럼 정보가 적어도 한글 제목을 생성하고 추가 입력을 요청하지 마세요. JSON 문자열 배열만 반환하고 설명은 쓰지 마세요.\n링크: ${url || ''}\n설명: ${description || ''}`;
 
     const response = await fetch(`${BASE_URL}/chat/completions`, {
       method: 'POST',
