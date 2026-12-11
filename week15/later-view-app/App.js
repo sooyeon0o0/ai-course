@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, TextInput, TouchableOpacity, FlatList, Linking, Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { gemmaService } from './src/services/GemmaService';
 
 const STORAGE_KEY = '@later_view_data';
 
@@ -9,6 +10,7 @@ export default function App() {
   const [url, setUrl] = useState('');
   const [description, setDescription] = useState('');
   const [items, setItems] = useState([]);
+  const [aiLoading, setAiLoading] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -53,6 +55,29 @@ export default function App() {
     setDescription('');
   };
 
+  const recommendTitle = async () => {
+    if (aiLoading) {
+      return;
+    }
+    if (!url || url.trim() === '') {
+      Alert.alert('오류', 'URL을 입력해 주세요.');
+      return;
+    }
+    if (!description || description.trim() === '') {
+      Alert.alert('오류', '설명을 입력해 주세요.');
+      return;
+    }
+    setAiLoading(true);
+    try {
+      const suggested = await gemmaService.recommendTitle(url, description);
+      setTitle(suggested);
+    } catch (e) {
+      Alert.alert('오류', '제목 추천에 실패했습니다. 직접 입력 후 저장해 주세요.');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
   const deleteItem = (id) => {
     const newItems = items.filter((item) => item.id !== id);
     saveData(newItems);
@@ -90,6 +115,9 @@ export default function App() {
         />
         <TouchableOpacity style={styles.addButton} onPress={addItem}>
           <Text style={styles.buttonText}>저장하기</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={[styles.addButton, styles.aiButton, aiLoading && { opacity: 0.6 }]} onPress={recommendTitle} disabled={aiLoading}>
+          <Text style={styles.buttonText}>{aiLoading ? '추천 중...' : 'AI 제목 추천'}</Text>
         </TouchableOpacity>
       </View>
 
@@ -159,6 +187,10 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 5,
     alignItems: 'center',
+  },
+  aiButton: {
+    backgroundColor: '#cccccc',
+    marginTop: 10,
   },
   buttonText: {
     color: '#fff',
